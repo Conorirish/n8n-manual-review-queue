@@ -1,0 +1,14 @@
+{
+  "slug": "n8n-manual-review-queue",
+  "proposed_owner": "Conorirish",
+  "title": "How to Pause an n8n Workflow for Manual QA Review",
+  "topics": [
+    "n8n",
+    "workflow",
+    "human-in-the-loop",
+    "quality-assurance",
+    "javascript"
+  ],
+  "status": "engineering-review-pending",
+  "description": "An n8n workflow example for manual QA decisions, with offline tests for routing and review outcomes."
+}

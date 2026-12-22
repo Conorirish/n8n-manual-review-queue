@@ -1,0 +1,213 @@
+{
+  "name": "Review a paused QA job",
+  "nodes": [
+    {
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "id": "16e64eaf-53d4-4af1-919d-61f3d3562b00",
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Sample job",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{json:{job:'QA-042',state:'verification_required',privateNote:'fixture only'}}];"
+      },
+      "id": "16e64eaf-53d4-4af1-919d-61f3d3562b01",
+      "position": [
+        230,
+        0
+      ]
+    },
+    {
+      "name": "Review summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const items = $input.all();\nif (items.length !== 1) throw new Error('Expected one QA event');\nconst {job, state} = items[0].json;\nif (typeof job !== 'string' || !/^QA-[0-9]{3}$/.test(job)) throw new Error('Invalid job');\nif (!['clear','verification_required','failed'].includes(state)) throw new Error('Unknown QA state');\nreturn [{json:{job, state, queue: state === 'clear' ? 'complete' : 'qa-review'}}];"
+      },
+      "id": "16e64eaf-53d4-4af1-919d-61f3d3562b02",
+      "position": [
+        460,
+        0
+      ]
+    },
+    {
+      "name": "Needs review",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "16e64eaf-53d4-4af1-919d-61f3d3562b10",
+              "leftValue": "={{ $json.queue }}",
+              "rightValue": "qa-review",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "16e64eaf-53d4-4af1-919d-61f3d3562b03",
+      "position": [
+        690,
+        0
+      ]
+    },
+    {
+      "name": "QA review",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "parameters": {
+        "resume": "form",
+        "formTitle": "Review a synthetic QA task",
+        "formDescription": "=Job {{ $json.job }} · {{ $json.state }} · QA review only. No external action will run.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "decision",
+              "fieldName": "decision",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Acknowledge"
+                  },
+                  {
+                    "option": "Escalate"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "responseMode": "onReceived",
+        "limitWaitTime": true,
+        "limitType": "afterTimeInterval",
+        "resumeAmount": 10,
+        "resumeUnit": "minutes",
+        "options": {}
+      },
+      "id": "16e64eaf-53d4-4af1-919d-61f3d3562b04",
+      "position": [
+        920,
+        -100
+      ],
+      "webhookId": "16e64eaf-53d4-4af1-919d-61f3d3562b11"
+    },
+    {
+      "name": "Record outcome",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const {job, state} = $('Review summary').first().json;\nconst answer = $input.first().json.decision;\nconst result = answer === 'Acknowledge' ? 'acknowledged' : answer === 'Escalate' ? 'escalated' : 'unresolved';\nreturn [{json:{job, state, result}}];"
+      },
+      "id": "16e64eaf-53d4-4af1-919d-61f3d3562b05",
+      "position": [
+        1150,
+        -100
+      ]
+    },
+    {
+      "name": "No review",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "parameters": {},
+      "id": "16e64eaf-53d4-4af1-919d-61f3d3562b06",
+      "position": [
+        920,
+        160
+      ]
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Sample job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample job": {
+      "main": [
+        [
+          {
+            "node": "Review summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Review summary": {
+      "main": [
+        [
+          {
+            "node": "Needs review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs review": {
+      "main": [
+        [
+          {
+            "node": "QA review",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "QA review": {
+      "main": [
+        [
+          {
+            "node": "Record outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "pinData": {}
+}
